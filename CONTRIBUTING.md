@@ -61,6 +61,32 @@ Security problems: do **not** open a public issue — follow [SECURITY.md](SECUR
 
 ## Credit contributors
 
+After a pull request merges into `master`, the [credits workflow](.github/workflows/contributors.yml)
+checks merged pull requests for people missing from the README. It opens or
+updates one pull request on `automation/contributors`. Keep that branch for
+the workflow. Review the names and credit types before merging. The workflow
+uses the public GitHub name or username and the profile photo. It skips bots.
+
+The workflow credits the pull request author. It marks docs-only work as
+`doc`, tests-only work as `test`, and other work as `code`. Use the manual
+steps below for co-authors, ideas, reviews, and corrections.
+
+### One-time setup for maintainers
+
+1. Open a shared issue for contributor credits. Keep it open for future updates.
+2. Create a private GitHub App and install it only on JobTrail. Give it
+   read and write access to Contents and Pull requests. It needs no webhook.
+   The app opens pull requests so JobTrail CI can run and maintainers can review them.
+3. In repository Settings → Secrets and variables → Actions, save the app's
+   private key as the repository secret `CREDITS_PRIVATE_KEY`. Add its client ID
+   as the repository variable `CREDITS_CLIENT_ID`.
+4. To turn on the workflow, set the repository variable `CREDITS_ISSUE` to
+   the issue number without the # sign. Remove this variable to pause it.
+5. In Actions, run **Credit contributors** on `master` to catch up or retry.
+   If everyone is listed, no pull request opens.
+
+### Manual updates
+
 To add someone or update their credit, run this example from the project root.
 Replace `USERNAME` with their GitHub username and `code,doc` with their
 [contribution types](https://allcontributors.org/en/reference/emoji-key/).
