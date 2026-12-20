@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getApplication } from '@/lib/applications'
 import { getDataDir } from '@/lib/data-dir'
@@ -36,9 +37,9 @@ export default async function ApplicationDetailPage({
             </a>
           )}
         </div>
-        <a href="/" className="text-sm text-stone-400 hover:text-stone-600">
+        <Link href="/" className="text-sm text-stone-400 hover:text-stone-600">
           ← Back
-        </a>
+        </Link>
       </div>
 
       {/* Key details */}
