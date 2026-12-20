@@ -1,7 +1,7 @@
 const { spawnSync } = require('node:child_process')
 const { mkdtempSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
-const { join } = require('node:path')
+const {join} = require('node:path')
 
 // The production build can read the database while rendering pages.
 const dataDir = mkdtempSync(join(tmpdir(), 'jobtrail-check-'))
