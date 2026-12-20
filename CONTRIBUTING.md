@@ -59,6 +59,20 @@ Never include your own application data, documents or personal details in an iss
 
 Security problems: do **not** open a public issue — follow [SECURITY.md](SECURITY.md).
 
+## Credit contributors
+
+To add someone or update their credit, run this example from the project root.
+Replace `USERNAME` with their GitHub username and `code,doc` with their
+[contribution types](https://allcontributors.org/en/reference/emoji-key/).
+
+```bash
+npx --yes @all-contributors/cli@7.2.1 add USERNAME code,doc
+```
+
+If you edit `.all-contributorsrc` by hand, run
+`npx --yes @all-contributors/cli@7.2.1 generate` to update the table.
+Review and include both `.all-contributorsrc` and `README.md` in your pull request.
+
 ## AI-assisted contributions
 
 Using AI tools is fine. You are responsible for every line you submit: read it,
