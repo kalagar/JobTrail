@@ -1,4 +1,6 @@
+import { once } from 'events'
 import { readFileSync } from 'fs'
+import { createServer } from 'http'
 import { expect, test } from './fixtures'
 
 // Every byte value, so any text decoding or re-encoding changes the file.
@@ -41,4 +43,29 @@ test('blocks an external request before it leaves the browser', async ({ page, a
   expect(blocked).toEqual(['https://example.invalid/'])
   // Expected here. Anything left in the list fails the test.
   blocked.length = 0
+})
+
+test('blocks a redirect to another origin', async ({ page, app, blocked }) => {
+  let received = 0
+  const other = createServer((_request, response) => {
+    received++
+    response.end()
+  })
+  await once(other.listen(0, 'localhost'), 'listening')
+  const address = other.address()
+  if (!address || typeof address === 'string') throw new Error('No port')
+  const target = `http://localhost:${address.port}/`
+
+  try {
+    await page.route(`${app.url}/redirect`, (route) =>
+      route.fulfill({ status: 302, headers: { location: target } }),
+    )
+    await page.goto(`${app.url}/redirect`)
+    expect(received).toBe(0)
+    expect(blocked).toEqual([target])
+    blocked.length = 0
+  } finally {
+    other.closeAllConnections()
+    other.close()
+  }
 })

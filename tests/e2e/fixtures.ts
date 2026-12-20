@@ -2,6 +2,7 @@ import { test as base, expect } from '@playwright/test'
 import { spawn, type ChildProcess } from 'child_process'
 import { once } from 'events'
 import { mkdtempSync, rmSync } from 'fs'
+import { createServer as createHttpServer, request as httpRequest } from 'http'
 import { createServer } from 'net'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -48,7 +49,33 @@ async function stop(server: ChildProcess) {
   await exited
 }
 
-export const test = base.extend<{ app: App; blocked: string[] }>({
+// The browser follows a redirect without asking `context.route`, so all its traffic also
+// goes through this proxy, which only connects to the app.
+async function startProxy(appHost: string, blocked: string[]) {
+  const proxy = createHttpServer((req, res) => {
+    const url = new URL(req.url!)
+    if (url.host !== appHost) {
+      blocked.push(url.href)
+      res.writeHead(403).end()
+      return
+    }
+    const forward = httpRequest(url, { method: req.method, headers: req.headers }, (reply) => {
+      res.writeHead(reply.statusCode!, reply.headers)
+      reply.pipe(res)
+    })
+    forward.on('error', () => res.destroy())
+    req.pipe(forward)
+  })
+  // HTTPS and WebSocket traffic asks for a tunnel. The app needs neither.
+  proxy.on('connect', (req, socket) => {
+    blocked.push(req.url!)
+    socket.destroy()
+  })
+  await once(proxy.listen(0, 'localhost'), 'listening')
+  return proxy
+}
+
+export const test = base.extend<{ app: App; blocked: string[]; guard: void }>({
   // A production server with its own empty data folder and port. Removed even when a test fails.
   // Playwright requires a destructured first argument.
   // eslint-disable-next-line no-empty-pattern
@@ -71,10 +98,27 @@ export const test = base.extend<{ app: App; blocked: string[] }>({
     }
   },
 
+  // Playwright requires a destructured first argument.
+  // eslint-disable-next-line no-empty-pattern
+  blocked: async ({}, provide) => {
+    await provide([])
+  },
+
+  proxy: async ({ app, blocked }, provide) => {
+    const proxy = await startProxy(new URL(app.url).host, blocked)
+    const address = proxy.address()
+    if (!address || typeof address === 'string') throw new Error('No proxy port')
+    try {
+      await provide({ server: `http://localhost:${address.port}` })
+    } finally {
+      proxy.closeAllConnections()
+      proxy.close()
+    }
+  },
+
   // Aborts every request that leaves the app, then fails the test that made it.
-  blocked: [
-    async ({ context, app }, provide) => {
-      const blocked: string[] = []
+  guard: [
+    async ({ context, app, blocked }, provide) => {
       const isApp = (url: string) => new URL(url).host === new URL(app.url).host
       await context.route('**/*', (route) => {
         const url = route.request().url()
@@ -87,7 +131,7 @@ export const test = base.extend<{ app: App; blocked: string[] }>({
         blocked.push(socket.url())
         void socket.close()
       })
-      await provide(blocked)
+      await provide()
       expect(blocked, 'requests that tried to leave the app').toEqual([])
     },
     { auto: true },
