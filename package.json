@@ -8,7 +8,8 @@
     "start": "node scripts/next.cjs start",
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0",
@@ -17,8 +18,10 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.0.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/better-sqlite3": "^9.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",

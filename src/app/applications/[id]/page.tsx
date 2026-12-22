@@ -72,7 +72,9 @@ export default async function ApplicationDetailPage({
           className="flex items-center gap-3"
         >
           <select
+            id="status"
             name="status"
+            aria-label="Application status"
             defaultValue={app.status}
             className="rounded border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-700"
           >

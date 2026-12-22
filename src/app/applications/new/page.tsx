@@ -20,7 +20,7 @@ export default async function NewApplicationPage({
       </div>
 
       {error && (
-        <div className="mb-5 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div role="alert" aria-live="assertive" className="mb-5 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {error}
         </div>
       )}
@@ -35,7 +35,7 @@ export default async function NewApplicationPage({
           <label className="mb-1 block text-sm font-medium" htmlFor="company_name">
             Company <span className="text-red-500">*</span>
           </label>
-          <input id="company_name" name="company_name" required className={inputCls} />
+          <input id="company_name" name="company_name" required aria-required="true" className={inputCls} />
         </div>
 
         <div>
