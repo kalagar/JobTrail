@@ -63,13 +63,16 @@ A job seeker no longer loses track of where he applied, what he sent and what ea
 - **REQ-24 — Many skill gaps:** The system shall allow several Skill gaps for one Meeting.
 - **REQ-25 — Show skill gaps:** When the user opens a Meeting, the system shall list its Skill gaps.
 - **REQ-26 — Edit skill gap:** When the user edits or removes a Skill gap, the system shall save the change.
+- **REQ-27 — Job role:** Where the user enters a job role, the system shall store it with the Application.
+- **REQ-28 — Show job role:** The system shall show the job role of each Application on the Company page and the Application page.
+- **REQ-29 — No job role:** IF an Application has no job role, THEN the system shall show "No role added" in its place.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Record an application with Company, documents, details and Status (UJ-2) | REQ-01, REQ-02, REQ-03, REQ-04, REQ-07, REQ-08, REQ-13, REQ-15, REQ-16, REQ-17, REQ-20, REQ-21 | INV-1, INV-2, INV-3, INV-4 | OKR-1 |
-| **S2** | Find and check a Company (UJ-1) | REQ-05, REQ-06, REQ-18, REQ-22 | INV-1, INV-2 | |
+| **S1** | Record an application with Company, documents, details and Status (UJ-2) | REQ-01, REQ-02, REQ-03, REQ-04, REQ-07, REQ-08, REQ-13, REQ-15, REQ-16, REQ-17, REQ-20, REQ-21, REQ-27, REQ-28, REQ-29 | INV-1, INV-2, INV-3, INV-4 | OKR-1 |
+| **S2** | Find and check a Company (UJ-1) | REQ-05, REQ-06, REQ-18, REQ-22, REQ-28, REQ-29 | INV-1, INV-2 | |
 | **S3** | Track Meetings and Skill gaps; review history (UJ-3, UJ-4) | REQ-09, REQ-10, REQ-11, REQ-12, REQ-14, REQ-19, REQ-23, REQ-24, REQ-25, REQ-26 | INV-1, INV-2 | |
 
 ## Done when
@@ -99,6 +102,7 @@ A job seeker no longer loses track of where he applied, what he sent and what ea
 - Decision: 2026-12-12 Order S1, S2, S3; S2 and S3 each wait only on S1.
 - Decision: 2026-12-12 Hobby stakes: no unprompted UX or architecture offer. Stack choices (local web app, SQLite, local file store, `.gitignore` entries) are made in the build of S1.
 - Decision: 2026-12-12 PRD "KR-1" is OKR-1, as REQ-21 cites it.
+- Decision: 2026-12-25 v1 adds an optional job role (REQ-27 to REQ-29), because the approved Company and Application detail screens show one. S1 stores it and shows it on the Application page; S2 shows it on the Company page.
 - Parked: PRD "KR-2" (the author uses it and no longer re-applies by accident) has no owning story; the author judges it himself.
 - Assumption: Company names match ignoring case and outer spaces (PRD OQ-1, settled).
 - Assumption: A Company with no Applications left stays until the user deletes it; the posting link is optional; the same Skill gap name may repeat in one Meeting.
