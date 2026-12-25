@@ -3,7 +3,7 @@ id: 1
 type: story
 title: "Record an application with documents and details"
 parent: epic-application-tracking
-covers: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-07, REQ-08, REQ-13, REQ-15, REQ-16, REQ-17, REQ-20, REQ-21]
+covers: [REQ-01, REQ-02, REQ-03, REQ-04, REQ-07, REQ-08, REQ-13, REQ-15, REQ-16, REQ-17, REQ-20, REQ-21, REQ-27, REQ-28, REQ-29]
 okrs: [OKR-1]
 invariants: [INV-1, INV-2, INV-3, INV-4]
 context: []
@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-The user saves a job application with its Company, posting link, dates, documents, job description, notes and Status, and it is all still there after a restart. First story: it also sets up local storage so data and uploads never enter Git.
+The user saves a job application with its Company, job role, posting link, dates, documents, job description, notes and Status, and it is all still there after a restart. First story: it also sets up local storage so data and uploads never enter Git.
 
 ## Requirements
 
@@ -30,6 +30,9 @@ The user saves a job application with its Company, posting link, dates, document
 - **REQ-04 — Job description:** Where the user enters a job description, the system shall store it with the Application.
 - **REQ-13 — Free notes:** The system shall allow free-form notes on an Application.
 - **REQ-15 — Salary and location:** Where the user enters a salary range or a work location, the system shall store it with the Application.
+- **REQ-27 — Job role:** Where the user enters a job role, the system shall store it with the Application.
+- **REQ-28 — Show job role:** The system shall show the job role of each Application on the Company page and the Application page.
+- **REQ-29 — No job role:** IF an Application has no job role, THEN the system shall show "No role added" in its place.
 - **REQ-07 — Status values:** The system shall offer the Status values applied, screening, interview, offer, rejected and ghosted.
 - **REQ-08 — Status change date:** When the user changes a Status, the system shall record the date of the change.
 - **REQ-20 — Survive restart:** When the user restarts the app, the system shall show all previously saved data.
@@ -55,6 +58,9 @@ The user saves a job application with its Company, posting link, dates, document
 | REQ-02 (failure) | Attach an unreadable file | Error names the file and says the Application was not saved | Negative test |
 | REQ-01 (first run) | Fresh clone, follow the start steps, open the app | App starts; empty list shown; an Application can be saved | Manual run |
 | REQ-04, REQ-13, REQ-15 | Enter job description, note, salary, location | All shown on the Application page | Automated test |
+| REQ-27, REQ-28 | Save with job role "Backend Engineer" | Role shown on the Application page | Automated test |
+| REQ-27, REQ-29 | Save with no job role | Saved; Application page shows "No role added" | Automated test |
+| REQ-20, REQ-29 | Open a data folder created before job roles existed | All Applications still shown, each with "No role added" | Automated test |
 | REQ-07, REQ-08 | Set Status applied, change it to interview after saving, then back to applied | Six values offered; each change date recorded | Automated test |
 | REQ-20 | Save data, restart the app | Everything still shown | Manual run |
 | REQ-20 | Restart again at the end of the epic | Data of all three stories still shown | Manual run |
@@ -77,5 +83,6 @@ Verify: Save an application to a new Company with two attached PDFs, restart the
 - Suggested build order inside this story: first save and reopen an Application without files (with local storage set up), then attach, download and the file-failure case.
 - Decision: 2026-12-12 The stack (local web app, SQLite, files stored locally) is chosen in the build of this story, with a short note on why.
 - Assumption: Company names match ignoring case and outer spaces; the posting link is optional.
+- Decision: 2026-12-25 The job role is optional. The approved New application screen has no role field yet; a maintainer approves that design before the build (GitHub #112).
 - Assumption: No UX design exists (hobby stakes); the builder keeps plain forms and records the layout choice in the plan.
 - Risk medium: the stack and the Git rule are set here. Extra check: add a repo-level check that fails if the database or an upload file is tracked.

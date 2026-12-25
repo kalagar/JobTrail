@@ -2,10 +2,10 @@
 title: "Application tracking (JobTrail v1)"
 template: prd-epic
 label: "Epic PRD"
-version: 1.2.0
+version: 1.3.0
 status: final
 created: "2026-12-12"
-updated: "2026-12-12"
+updated: "2026-12-25"
 sources: ["user brief, session 2026-12-12"]
 ---
 
@@ -36,7 +36,7 @@ sources: ["user brief, session 2026-12-12"]
 
 **Nouns.**
 - **Company**: an employer the user applied to. Each Company exists once. One Company has many Applications (1:n).
-- **Application**: one application to one job posting. It belongs to exactly one Company.
+- **Application**: one application to one job posting. It belongs to exactly one Company and may have a job role, such as "Backend Engineer".
 - **Document**: a file sent with an Application (resume, cover letter). PDF is the main case; any file type is accepted.
 - **Meeting**: one call or interview linked to an Application.
 - **Interviewer**: a person met in a Meeting.
@@ -58,7 +58,7 @@ sources: ["user brief, session 2026-12-12"]
 
 **UJ-1 — "Did I already apply here?"** Ali finds a posting at Acme. He opens JobTrail and types "Acme". Company Acme exists. He clicks it and sees its Applications: one from 3 weeks ago, status `screening`, last event "phone screen, 4 Dec". He skips it. *(REQ-05, REQ-06, REQ-17)*
 
-**UJ-2 — Record what I sent.** Ali applies to Beta Ltd. He picks company "Beta Ltd" (or creates it if new), adds the posting link, applied date, attaches `ali-resume-v7.pdf` and `cover-beta.pdf`, pastes the job description, sets status `applied`. Everything appears on one Application page. *(REQ-01 to REQ-04)*
+**UJ-2 — Record what I sent.** Ali applies to Beta Ltd. He picks company "Beta Ltd" (or creates it if new), adds the job role, posting link and applied date, attaches `ali-resume-v7.pdf` and `cover-beta.pdf`, pastes the job description, sets status `applied`. Everything appears on one Application page. *(REQ-01 to REQ-04, REQ-27, REQ-28)*
 
 **UJ-3 — Log what happened.** Beta replies. Ali changes status to `interview` and adds a Meeting: date, type "technical", interviewers "Sara, Tom", and a free-text note where he pastes the questions he was asked and how it went. He adds two Skill gaps: "Tailwind" and "CSS grid". The page now shows the status, the last change date, the Meeting and its Skill gaps. *(REQ-07 to REQ-11, REQ-23 to REQ-25)*
 
@@ -93,6 +93,9 @@ Alternate flow: the process ends. Ali sets `rejected` or `ghosted`. The Applicat
 - **REQ-24 — Many skill gaps:** The system shall allow several Skill gaps for one Meeting.
 - **REQ-25 — Show skill gaps:** When the user opens a Meeting, the system shall list its Skill gaps.
 - **REQ-26 — Edit skill gap:** When the user edits or removes a Skill gap, the system shall save the change.
+- **REQ-27 — Job role:** Where the user enters a job role, the system shall store it with the Application.
+- **REQ-28 — Show job role:** The system shall show the job role of each Application on the Company page and the Application page.
+- **REQ-29 — No job role:** IF an Application has no job role, THEN the system shall show "No role added" in its place.
 - **REQ-21 (OKR-1) — No usage data:** The system shall not collect or send usage data about the user.
 
 ## Rules, edge cases and failure modes
@@ -104,6 +107,7 @@ Alternate flow: the process ends. Ali sets `rejected` or `ghosted`. The Applicat
 | Company with no Applications left after a delete | Stays until the user deletes it. `[ASSUMPTION]` |
 | Attached file cannot be read or copied | Application is not saved with a broken Document; user sees the error. |
 | Posting link missing or dead | Allowed; link is optional. `[ASSUMPTION]` |
+| Job role missing | Allowed; role is optional. The pages show "No role added" (REQ-29). |
 | User edits a Status backward (offer to screening) | Allowed; history keeps both entries. |
 | Same Skill gap name entered twice in one Meeting | Allowed; the user decides. `[ASSUMPTION]` |
 | Delete | Needs confirmation (REQ-19). |
@@ -115,8 +119,8 @@ By design the app measures nothing (INV-1, REQ-21). KR-1 is read from what peopl
 ## Chunky story slice map
 
 *To be done after the requirements settle; Sofia refines it.* Draft shape `[ASSUMPTION]`:
-1. **Record an application** with documents and details (UJ-2): REQ-01 to 04, 13, 15, 16, 20, 21 (OKR-1), INV-1 to 4.
-2. **Find and check** a company (UJ-1): REQ-05, 06, 17, 18, 22.
+1. **Record an application** with documents and details (UJ-2): REQ-01 to 04, 13, 15, 16, 20, 21 (OKR-1), 27 to 29, INV-1 to 4.
+2. **Find and check** a company (UJ-1): REQ-05, 06, 17, 18, 22, 28, 29.
 3. **Track status and meetings** (UJ-3, UJ-4): REQ-07 to 12, 14, 19, 23 to 26.
 
 ## Open questions
