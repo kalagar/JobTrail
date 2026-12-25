@@ -1,3 +1,4 @@
+import Database from 'better-sqlite3'
 import { getDb } from './db'
 
 export interface SkillGapInput {
@@ -34,18 +35,46 @@ function requireText(value: string, field: string): string {
   return text
 }
 
+function validateMeetingDate(date: string): string {
+  const parsed = new Date(date)
+  // JavaScript normalizes some impossible dates, such as February 31, into March.
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    Number.isNaN(parsed.getTime()) ||
+    parsed.toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error('Meeting date must be a valid date in YYYY-MM-DD format')
+  }
+  return date
+}
+
+function insertWithParent(
+  parent: 'Application' | 'Meeting',
+  insert: () => Database.RunResult,
+): number {
+  try {
+    return Number(insert().lastInsertRowid)
+  } catch (error) {
+    if (error instanceof Database.SqliteError && error.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
+      throw new Error(`${parent} not found`, { cause: error })
+    }
+    throw error
+  }
+}
+
 export function saveMeeting(dataDir: string, appId: number, input: MeetingInput): number {
   const db = getDb(dataDir)
   return db.transaction(() => {
-    const result = db
-      .prepare('INSERT INTO meetings (application_id, date, type, note) VALUES (?, ?, ?, ?)')
-      .run(
-        appId,
-        requireText(input.date, 'Meeting date'),
-        requireText(input.type, 'Meeting type'),
-        input.note,
-      )
-    const id = Number(result.lastInsertRowid)
+    const id = insertWithParent('Application', () =>
+      db
+        .prepare('INSERT INTO meetings (application_id, date, type, note) VALUES (?, ?, ?, ?)')
+        .run(
+          appId,
+          validateMeetingDate(input.date),
+          requireText(input.type, 'Meeting type'),
+          input.note,
+        ),
+    )
     const insertInterviewer = db.prepare(
       'INSERT INTO interviewers (meeting_id, name) VALUES (?, ?)',
     )
@@ -60,16 +89,18 @@ export function saveMeeting(dataDir: string, appId: number, input: MeetingInput)
 }
 
 export function addSkillGap(dataDir: string, meetingId: number, gap: SkillGapInput): number {
-  const result = getDb(dataDir)
-    .prepare('INSERT INTO skill_gaps (meeting_id, name, note) VALUES (?, ?, ?)')
-    .run(meetingId, requireText(gap.name, 'Skill gap name'), gap.note ?? null)
-  return Number(result.lastInsertRowid)
+  return insertWithParent('Meeting', () =>
+    getDb(dataDir)
+      .prepare('INSERT INTO skill_gaps (meeting_id, name, note) VALUES (?, ?, ?)')
+      .run(meetingId, requireText(gap.name, 'Skill gap name'), gap.note ?? null),
+  )
 }
 
-export function updateSkillGap(dataDir: string, id: number, gap: SkillGapInput): void {
+export function updateSkillGap(dataDir: string, id: number, gap: Omit<SkillGap, 'id'>): void {
+  if (gap.note === undefined) throw new Error('Provide a skill gap note or null to clear it')
   const result = getDb(dataDir)
     .prepare('UPDATE skill_gaps SET name = ?, note = ? WHERE id = ?')
-    .run(requireText(gap.name, 'Skill gap name'), gap.note ?? null, id)
+    .run(requireText(gap.name, 'Skill gap name'), gap.note, id)
   if (!result.changes) throw new Error('Skill gap not found')
 }
 
