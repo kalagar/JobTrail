@@ -57,6 +57,29 @@ function applySchema(db: Database.Database): void {
     created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
   )`,
   ).run()
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS meetings (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      application_id INTEGER NOT NULL REFERENCES applications(id),
+      date           TEXT NOT NULL,
+      type           TEXT NOT NULL,
+      note           TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS interviewers (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      meeting_id INTEGER NOT NULL REFERENCES meetings(id),
+      name       TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS skill_gaps (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      meeting_id INTEGER NOT NULL REFERENCES meetings(id),
+      name       TEXT NOT NULL,
+      note       TEXT
+    );
+  `)
 }
 
 export function getDb(dataDir: string): Database.Database {
