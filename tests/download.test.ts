@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/documents/[id]/route'
 import { getApplication, saveApplication } from '@/lib/applications'
 import { closeDb } from '@/lib/db'
+import { createHash } from 'node:crypto'
 
 let dataDir: string
 
@@ -45,4 +46,31 @@ it('downloads a document with a non-Latin name byte-for-byte', async () => {
     `attachment; filename="_____ \\"final\\".pdf"; filename*=UTF-8''${encodeURIComponent(name)}`,
   )
   expect(Buffer.from(await response.arrayBuffer())).toEqual(content)
+})
+
+it('returns 404 for an unknown document id', async () => {
+  const response = await GET(new NextRequest('http://localhost'), {
+    params: Promise.resolve({ id: '99999' }),
+  })
+
+  expect(response.status).toBe(404)
+})
+
+it('matches the SHA-256 of the downloaded body to the stored checksum', async () => {
+  const file = new File([new Uint8Array([0x00, 0xff, 0x0d, 0x0a])], 'sample.bin')
+  const appId = await saveApplication(dataDir, {
+    company_name: 'Example Co',
+    status: 'applied',
+    files: [file],
+  })
+  const doc = getApplication(dataDir, appId)!.documents[0]
+
+  const response = await GET(new NextRequest('http://localhost'), {
+    params: Promise.resolve({ id: String(doc.id) }),
+  })
+
+  expect(response.status).toBe(200)
+  const downloaded = Buffer.from(await response.arrayBuffer())
+  const hash = createHash('sha256').update(downloaded).digest('hex')
+  expect(hash).toBe(doc.sha256)
 })
