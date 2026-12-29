@@ -21,7 +21,7 @@ test('core screens have no serious accessibility barriers', async ({ page, app }
     expect.soft(await findBarriers(page, name), name).toEqual([])
 
   await page.goto(app.url)
-  await expect(page.getByText('No applications yet.')).toBeVisible()
+  await expect(page.getByText('No recent companies.')).toBeVisible()
   await check('home, empty')
 
   await page.goto(`${app.url}/applications/new`)
@@ -58,8 +58,27 @@ test('core screens have no serious accessibility barriers', async ({ page, app }
   await check('detail, all fields')
 
   await page.goto(app.url)
-  await expect(page.getByRole('link', { name: 'Example Full Co' })).toBeVisible()
+  await expect(
+    page
+      .getByRole('region', { name: 'Recent companies' })
+      .getByRole('link', { name: /Example Full Co/ }),
+  ).toBeVisible()
   await check('home, with applications')
+
+  const search = page.getByRole('searchbox', { name: 'Search companies' })
+  const results = page.getByRole('region', { name: 'Matching companies' })
+  await search.fill('Example Full')
+  await expect(results.getByRole('status')).toHaveText('1 match')
+  await expect(results.getByRole('link', { name: /Example Full Co/ })).toBeVisible()
+  await check('home, search with a match')
+
+  await search.fill('Example Missing Co')
+  await expect(results.getByRole('status')).toHaveText('0 matches')
+  await expect(results.getByText('No company matches')).toBeVisible()
+  await expect(
+    results.getByRole('link', { name: 'New application for Example Missing Co' }),
+  ).toBeVisible()
+  await check('home, search without a match')
 })
 
 test('reports the page, rule and element for a button without a name', async ({ page }) => {
