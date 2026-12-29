@@ -40,6 +40,24 @@
       "contributions": [
         "code"
       ]
+    },
+    {
+      "login": "RezaFarzipour",
+      "name": "Reza",
+      "avatar_url": "https://avatars.githubusercontent.com/u/140211099?v=4",
+      "profile": "https://github.com/RezaFarzipour",
+      "contributions": [
+        "test"
+      ]
+    },
+    {
+      "login": "zahra-shahriaripour82",
+      "name": "zahra shahriaripour",
+      "avatar_url": "https://avatars.githubusercontent.com/u/178095251?v=4",
+      "profile": "https://github.com/zahra-shahriaripour82",
+      "contributions": [
+        "test"
+      ]
     }
   ]
 }
