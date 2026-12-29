@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getApplication } from '@/lib/applications'
 import { getDataDir } from '@/lib/data-dir'
+import { DeleteApplication } from './delete-application'
 
 const STATUSES = ['applied', 'screening', 'interview', 'offer', 'rejected', 'ghosted'] as const
 
@@ -139,6 +140,16 @@ export default async function ApplicationDetailPage({
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="mt-12 flex items-center justify-between gap-6 border-t border-stone-200 pt-6">
+        <div>
+          <h2 className="text-sm font-medium text-stone-900">Remove this application</h2>
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            Permanently delete this record from your local notebook.
+          </p>
+        </div>
+        <DeleteApplication id={app.id} />
       </section>
     </div>
   )
