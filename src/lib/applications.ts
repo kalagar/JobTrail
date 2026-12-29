@@ -128,6 +128,37 @@ export async function saveApplication(dataDir: string, input: ApplicationInput):
   }
 }
 
+export function deleteApplication(dataDir: string, appId: number): boolean {
+  const db = getDb(dataDir)
+  const storedIds = db.transaction(() => {
+    const documents = db
+      .prepare<[number], { stored_id: string }>(
+        'SELECT stored_id FROM documents WHERE application_id = ?',
+      )
+      .all(appId)
+
+    const application = db.prepare('SELECT id FROM applications WHERE id = ?').get(appId)
+    if (!application) return null
+
+    db.prepare(
+      'DELETE FROM skill_gaps WHERE meeting_id IN (SELECT id FROM meetings WHERE application_id = ?)',
+    ).run(appId)
+    db.prepare(
+      'DELETE FROM interviewers WHERE meeting_id IN (SELECT id FROM meetings WHERE application_id = ?)',
+    ).run(appId)
+    db.prepare('DELETE FROM meetings WHERE application_id = ?').run(appId)
+    db.prepare('DELETE FROM documents WHERE application_id = ?').run(appId)
+    db.prepare('DELETE FROM status_changes WHERE application_id = ?').run(appId)
+    db.prepare('DELETE FROM applications WHERE id = ?').run(appId)
+
+    return documents.map(({ stored_id }) => stored_id)
+  })()
+
+  if (storedIds === null) return false
+  deleteStoredFiles(dataDir, storedIds)
+  return true
+}
+
 export function updateStatus(dataDir: string, appId: number, status: string): void {
   assertValidStatus(status)
   const db = getDb(dataDir)
