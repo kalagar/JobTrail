@@ -65,8 +65,9 @@ export function deleteStoredFiles(dataDir: string, storedIds: string[]): void {
   for (const id of storedIds) {
     try {
       unlinkSync(path.join(dir, id))
-    } catch {
-      // The file may never have been written, and the save error matters more.
+    } catch (error) {
+      // A missing file is expected during cleanup; all other failures must surface.
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     }
   }
 }
