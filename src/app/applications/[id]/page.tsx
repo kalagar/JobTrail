@@ -15,10 +15,13 @@ function fmt(bytes: number): string {
 
 export default async function ApplicationDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ error?: string }>
 }) {
   const { id } = await params
+  const { error } = await searchParams
   const app = getApplication(getDataDir(), parseInt(id, 10))
   if (!app) notFound()
 
@@ -43,6 +46,15 @@ export default async function ApplicationDetailPage({
           ← Back
         </Link>
       </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="mb-6 rounded-md bg-[var(--warning-bg)] p-3 text-sm text-[var(--warning)]"
+        >
+          {error}
+        </p>
+      )}
 
       {/* Key details */}
       <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">

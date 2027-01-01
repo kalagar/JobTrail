@@ -1,5 +1,13 @@
 import { createHash } from 'crypto'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,7 +17,7 @@ import type { FileLike } from '@/lib/files'
 
 vi.mock('fs', async (importOriginal) => {
   const fs = await importOriginal<typeof import('fs')>()
-  return { ...fs, writeFileSync: vi.fn(fs.writeFileSync) }
+  return { ...fs, writeFileSync: vi.fn(fs.writeFileSync), unlinkSync: vi.fn(fs.unlinkSync) }
 })
 
 function makeFile(name: string, content: Buffer, type = 'application/pdf'): FileLike {
@@ -33,6 +41,8 @@ describe('Storage — AD-8 requirements', () => {
   })
 
   afterEach(() => {
+    vi.mocked(writeFileSync).mockRestore()
+    vi.mocked(unlinkSync).mockRestore()
     closeDb(dataDir)
     rmSync(dataDir, { recursive: true, force: true })
   })
@@ -135,6 +145,33 @@ describe('Storage — AD-8 requirements', () => {
     expect(listApplications(dataDir)).toHaveLength(0)
   })
 
+  it('keeps the original error when cleanup fails during a failed copy', async () => {
+    const cleanupAttempts: string[] = []
+    vi.mocked(unlinkSync).mockImplementation((dest) => {
+      cleanupAttempts.push(String(dest))
+      throw Object.assign(new Error(`EACCES: permission denied, unlink '${dest}'`), {
+        code: 'EACCES',
+      })
+    })
+    const badFile: FileLike = {
+      name: 'c.pdf',
+      type: 'application/pdf',
+      async arrayBuffer() {
+        throw Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' })
+      },
+    }
+
+    await expect(
+      saveApplication(dataDir, {
+        company_name: 'Cleanup Fail Corp',
+        files: [makeFile('a.pdf', Buffer.from('a')), makeFile('b.pdf', Buffer.from('b')), badFile],
+      }),
+    ).rejects.toThrow('Could not store "c.pdf" (ENOSPC). The application was not saved.')
+
+    // Cleanup tried every recorded file even though the first unlink failed.
+    expect(cleanupAttempts).toHaveLength(3)
+  })
+
   it('failed insert leaves no orphan and no rows (REQ-02 failure)', async () => {
     const db = getDb(dataDir)
     db.exec(`CREATE TRIGGER fail_documents BEFORE INSERT ON documents
@@ -150,6 +187,24 @@ describe('Storage — AD-8 requirements', () => {
     expect(readdirSync(join(dataDir, 'uploads'))).toHaveLength(0)
     expect(listApplications(dataDir)).toHaveLength(0)
     expect(db.prepare('SELECT id FROM companies').all()).toHaveLength(0)
+  })
+
+  it('keeps the original error when cleanup fails after a database error', async () => {
+    vi.mocked(unlinkSync).mockImplementation(() => {
+      throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
+    })
+    const db = getDb(dataDir)
+    db.exec(`CREATE TRIGGER fail_documents BEFORE INSERT ON documents
+      BEGIN SELECT RAISE(ABORT, 'insert failed'); END`)
+
+    await expect(
+      saveApplication(dataDir, {
+        company_name: 'Cleanup Fail Corp',
+        files: [makeFile('a.pdf', Buffer.from('a')), makeFile('b.pdf', Buffer.from('b'))],
+      }),
+    ).rejects.toThrow('insert failed')
+
+    expect(vi.mocked(unlinkSync)).toHaveBeenCalledTimes(2)
   })
 
   it('leaves no orphan when the database cannot open', async () => {

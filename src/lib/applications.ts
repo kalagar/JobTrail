@@ -1,5 +1,5 @@
 import { getDb } from './db'
-import { copyFilesToStorage, deleteStoredFiles, type FileLike } from './files'
+import { cleanupStoredFiles, copyFilesToStorage, deleteStoredFiles, type FileLike } from './files'
 
 const VALID_STATUSES = [
   'applied',
@@ -120,7 +120,7 @@ export async function saveApplication(dataDir: string, input: ApplicationInput):
 
     return appId
   } catch (err) {
-    deleteStoredFiles(
+    cleanupStoredFiles(
       dataDir,
       fileData.map((f) => f.storedId),
     )
@@ -130,16 +130,20 @@ export async function saveApplication(dataDir: string, input: ApplicationInput):
 
 export function deleteApplication(dataDir: string, appId: number): boolean {
   const db = getDb(dataDir)
-  const storedIds = db.transaction(() => {
-    const documents = db
-      .prepare<[number], { stored_id: string }>(
-        'SELECT stored_id FROM documents WHERE application_id = ?',
-      )
-      .all(appId)
+  const application = db.prepare('SELECT id FROM applications WHERE id = ?').get(appId)
+  if (!application) return false
 
-    const application = db.prepare('SELECT id FROM applications WHERE id = ?').get(appId)
-    if (!application) return null
+  const storedIds = db
+    .prepare<[number], { stored_id: string }>(
+      'SELECT stored_id FROM documents WHERE application_id = ?',
+    )
+    .all(appId)
+    .map(({ stored_id }) => stored_id)
 
+  // Remove the files first: if any removal fails, the rows stay so Delete can be retried.
+  deleteStoredFiles(dataDir, storedIds)
+
+  db.transaction(() => {
     db.prepare(
       'DELETE FROM skill_gaps WHERE meeting_id IN (SELECT id FROM meetings WHERE application_id = ?)',
     ).run(appId)
@@ -150,12 +154,8 @@ export function deleteApplication(dataDir: string, appId: number): boolean {
     db.prepare('DELETE FROM documents WHERE application_id = ?').run(appId)
     db.prepare('DELETE FROM status_changes WHERE application_id = ?').run(appId)
     db.prepare('DELETE FROM applications WHERE id = ?').run(appId)
-
-    return documents.map(({ stored_id }) => stored_id)
   })()
 
-  if (storedIds === null) return false
-  deleteStoredFiles(dataDir, storedIds)
   return true
 }
 
