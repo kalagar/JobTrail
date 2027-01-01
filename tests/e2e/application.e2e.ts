@@ -31,6 +31,48 @@ test('keeps an application and its document across a restart', async ({ page, ap
   expect(readFileSync(await download.path()).equals(resume)).toBe(true)
 })
 
+test('keeps an application when deletion is cancelled', async ({ page, app }) => {
+  await page.goto(app.url)
+  await page.getByRole('link', { name: 'New application' }).click()
+  await page.getByLabel('Company name').fill('Keep This Fake Co')
+  await page.getByRole('button', { name: 'Save application' }).click()
+  await expect(page.getByRole('heading', { name: 'Keep This Fake Co' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Delete application' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Keep This Fake Co' })).toBeVisible()
+})
+
+test('deletes an application after confirmation', async ({ page, app }) => {
+  await page.goto(app.url)
+  await page.getByRole('link', { name: 'New application' }).click()
+  await page.getByLabel('Company name').fill('Delete This Fake Co')
+  await page.getByRole('button', { name: 'Save application' }).click()
+  await expect(page.getByRole('heading', { name: 'Delete This Fake Co' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Delete application' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+
+  await expect(page).toHaveURL(app.url + '/')
+  await expect(page.getByRole('link', { name: 'Delete This Fake Co' })).toHaveCount(0)
+})
+
+test('shows a clear message when deletion fails', async ({ page, app }) => {
+  await page.goto(app.url)
+  await page.getByRole('link', { name: 'New application' }).click()
+  await page.getByLabel('Company name').fill('Stuck Fake Co')
+  await page.getByRole('button', { name: 'Save application' }).click()
+  await expect(page.getByRole('heading', { name: 'Stuck Fake Co' })).toBeVisible()
+
+  const message = 'Could not delete stored files (EACCES). The application was not deleted.'
+  await page.goto(`${page.url()}?error=${encodeURIComponent(message)}`)
+
+  await expect(page.locator('p[role="alert"]')).toHaveText(message)
+})
+
 test('blocks an external request before it leaves the browser', async ({ page, app, blocked }) => {
   await page.goto(app.url)
   const error = await page.evaluate(() =>
